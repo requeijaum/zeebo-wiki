@@ -38,6 +38,8 @@
 - The applet exposes the root form at `pApplet + 0x24`, and that is the exact object `0x01028E51` the painter accepts, so the applet-to-form link is correct.
 - Nothing is drawn because the form is empty: the widgets (`0x01028E2A`, `0x0103BD08`, `0x01028E19`, `0x0102FE2C`) are chained to each other through `+0x14`/`+0x18` under the container `0x0102EC17`, but no object points to the root form and the root form points to nothing.
 - The missing piece is therefore the RMUI attach (`AddWidget`) that binds that container to the form held at `pApplet + 0x24`.
+- The container `0x01028E35` does chain everything (`0x0102EC17`, `0x0102EC57`, `0x01028E19`, `0x01028E3C`, `0x0102FE2C`) through fields from `+0x80` up to `+0x3A4`, so the widget tree itself is built by real ROM code.
+- `IDisplay` in the firmware uses `vtable index = SDK slot + 2`: `DrawText`=5, `DrawRect`=6, `BitBlt`=7, `Update`=8, `GetDeviceBitmap`=17, `SetClipRect`=19, `GetClipRect`=20, `Clone`=21; the shell owns the clip rect and the frame counter.
 - Mutational controls prove the two ABI facts: `SWAP_HEAP_FILEMGR` and `SEEK_RETURNS_OFFSET` both break `prefsdb`, and `NO_XIP_DELEGATION` breaks `applet-create` (mocked ROM classes cannot boot the title).
 
 ## Pending
