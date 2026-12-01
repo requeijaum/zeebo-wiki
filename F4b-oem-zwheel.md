@@ -81,6 +81,10 @@
 - With those provided, the same constructors end in the firmware's own fatal-error path (a semihosting exit call with reason `0x20026`); its message is `Arithmetic exception: Divide By Zero`.
 - The divisor is the tick rate used by the tick-to-millisecond conversion, a word that the operating-system time initialisation sets to 32768 (the sleep clock) before anything else runs.
 - After that the constructors still return no object and spin in a firmware routine that walks a linked list of nested call contexts; the list keeps growing, so the cause is a firmware recursion that is not explained yet.
+- The two firmware classes above need the whole operating system running, so the test answers them as unsupported; the title must cope with their absence.
+- The widget and form code pushes pointers on a stack kept in the task context (`[tls + 4] + 0x6C`), initialised by the operating-system boot; with it NULL the callback scheduled after the animation wrote to address 4.
+- Resource paths of the form `~0x<classid>/file` mean the module directory of that class.
+- With those fixed the applet drives the root form about 300 times, but nothing is drawn yet.
 - A previous run reported a non-empty framebuffer; that was the emulated stack overwriting the framebuffer region, not drawing, and no pixel has been painted so far.
 - `IShell` slot 21 is used only by a helper that sends the applet's own class the private event `0x7B0A` with `wParam = 4` and a result pointer in `dwParam`; the handler returns 1 and stores an interface pointer there, while `wParam = 1` returns the module name text.
 - `IShell` slot 42 is called only from the SQLite wrapper module during database setup, so neither slot is a paint notification.
