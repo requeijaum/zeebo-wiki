@@ -31,6 +31,9 @@
 - `PrefsDB_Init` opens `tt_prefs.db` through the real `IFileMgr`/`IFile` and runs SQLite's `cbIntegrityCheck`; it only succeeds when `IFile::Seek` (vtable 7) returns `AEE_SUCCESS`, and when `0x01001002 = HEAP` / `0x01001003 = FILEMGR` are not swapped.
 - `IHeap` (`vtbl 0x113E0438`) is `Malloc(this, sz, ppOut)` / `Realloc(this, ptr, sz, ppOut)` returning `AEE_SUCCESS`; the ISQL manager dereferences the written pointer, not the return value.
 - Runtime boundary of the harness (still not LLE): `AEEHelperFuncs` malloc/free/realloc/dbgprintf/uptime/GetAppInstance/GetActiveIShell, high-res timer MMIO `0xC5400000`, and OKL4 kernel mutex helpers `0x11166E50/0x11166E98/0x1112FC08` (no-op under cooperative single-thread).
+- `IShell::CreateInstance` ordering that boots the title: core (`DISPLAY`/`HEAP`/`FILEMGR`) -> ROM `.mod` modules -> stub only for what no module implements. `ZEEBOMCP` (`0x01006C05` -> ctor `0x11085CB9`), `ICM` (`0x01011810` -> `0x10CA68D1`) and `IConfig` (`0x01001011` -> `0x112F2AA9`) come from the APPS constructor, not from a module; `IConfig` is what makes the applet read `tectoy.cfg` and `uiconfig.xml`.
+- Painting is **not** event-driven in this title: after start the applet only calls `IDisplay` clip methods, and sweeping `HandleEvent` over `0x00..0x30` and `0x100..0x130` (with timer pumping) produces zero draw calls. The RMUI paint cycle belongs to the shell (active form -> draw), which the harness does not model yet.
+- `0x0102FA3E` (signal factory, used by `isql.mod` mutex plumbing) is **not** exported by any of the 7 ROM modules; it is a shell interface and remains undocumented.
 - Mutational controls prove the two ABI facts: `SWAP_HEAP_FILEMGR` and `SEEK_RETURNS_OFFSET` both break `prefsdb`, and `NO_XIP_DELEGATION` breaks `applet-create` (mocked ROM classes cannot boot the title).
 
 ## Pending
