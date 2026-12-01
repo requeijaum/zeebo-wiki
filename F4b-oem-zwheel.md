@@ -35,7 +35,9 @@
 - Painting is **not** event-driven in this title: after start the applet only calls `IDisplay` clip methods, and sweeping `HandleEvent` over `0x00..0x30` and `0x100..0x130` (with timer pumping) produces zero draw calls. The RMUI paint cycle belongs to the shell (active form -> draw), which the harness does not model yet.
 - `0x0102FA3E` (signal factory, used by `isql.mod` mutex plumbing) is **not** exported by any of the 7 ROM modules; it is a shell interface and remains undocumented.
 - `forms.mod` paints through `0x104296CC` (Thumb): it creates a draw object with `CreateInstance(0x01028E13)`, applies `SetClipRect`/`GetClipRect` and draws the form's two optional sub-objects. Field map measured: `form+0x1C` = `IShell`, `form+0x68` = `IDisplay`, `form+0x6C` = paint rect, `form+0x80+0x30` and `+0x3C` = optional background objects. The painter only accepts `forms.mod` objects (a `widgets.mod` object fails on `+0x1C`).
-- Calling that painter on a real `RootForm` (`0x01028E51`) returns success but draws nothing: the widgets exist yet are not attached to the root form, so the missing piece is `AddWidget` on the active form.
+- The applet exposes the root form at `pApplet + 0x24`, and that is the exact object `0x01028E51` the painter accepts, so the applet-to-form link is correct.
+- Nothing is drawn because the form is empty: the widgets (`0x01028E2A`, `0x0103BD08`, `0x01028E19`, `0x0102FE2C`) are chained to each other through `+0x14`/`+0x18` under the container `0x0102EC17`, but no object points to the root form and the root form points to nothing.
+- The missing piece is therefore the RMUI attach (`AddWidget`) that binds that container to the form held at `pApplet + 0x24`.
 - Mutational controls prove the two ABI facts: `SWAP_HEAP_FILEMGR` and `SEEK_RETURNS_OFFSET` both break `prefsdb`, and `NO_XIP_DELEGATION` breaks `applet-create` (mocked ROM classes cannot boot the title).
 
 ## Pending
