@@ -41,6 +41,9 @@
 - The container `0x01028E35` does chain everything (`0x0102EC17`, `0x0102EC57`, `0x01028E19`, `0x01028E3C`, `0x0102FE2C`) through fields from `+0x80` up to `+0x3A4`, so the widget tree itself is built by real ROM code.
 - The attach is real and comes from `widgets.mod`: watching writes inside the form object shows flags at `+0x250`, the paint rect at `+0x074..+0x07A` and object pointers written at `+0x28C`, `+0x178`, `+0x1D0` and `+0x284`.
 - The widget event dispatcher lives at `widgets.mod 0x1133EB14` and recognises `0x700`, `0x701`, `0x702` plus `0x100`, `0x104`, `0x110`, `0x112`; every other event falls through to `0x1133F3AC`.
+- `.bar` containers (Resource Manager) are `magic 0x0011` + registry of 8-byte entries `{type u16, id u16, unk u16, entry_idx u16}` at `+0x20` + an 8-byte index table `{offset u32, size u32}` absolute in the file; bitmap payloads start with a `u16` length then `"image/bmp"`. Validated against the 30 `.bar` files embedded in the 1.1.2 APPS image.
+- `LoadResData` is `IShell` vtable 18 and `LoadResString` vtable 17.
+- The title asks for `theme.bar` and `fontsize.map`, and neither exists in the 128 MB NAND image nor in the `274755` package: they belong to the moviNAND/eNAND boundary.
 - The applet forwards events to the object stored at `pApplet + 0x3580` (its vtable slot 6), and that field is NULL after boot: no event ever reaches the widget dispatcher, which is why nothing paints.
 - `IDisplay` in the firmware uses `vtable index = SDK slot + 2`: `DrawText`=5, `DrawRect`=6, `BitBlt`=7, `Update`=8, `GetDeviceBitmap`=17, `SetClipRect`=19, `GetClipRect`=20, `Clone`=21; the shell owns the clip rect and the frame counter.
 - Mutational controls prove the two ABI facts: `SWAP_HEAP_FILEMGR` and `SEEK_RETURNS_OFFSET` both break `prefsdb`, and `NO_XIP_DELEGATION` breaks `applet-create` (mocked ROM classes cannot boot the title).
