@@ -78,7 +78,10 @@
 - The start-up sound class `0x0100550D` depends on the audio path and fails inside its own media-data call; the audio path is hardware that this work does not emulate.
 - After the animation, root-form slot 6 asks the shell for two firmware classes (`0x01006C01` and `0x01011811`); both constructors return success with a NULL object, and repeating the call does not change that.
 - Correction: the loop inside the `0x01011811` constructor was not a wait for another task; it came from treating the middle of the kernel lock routine (`0x1112FBD8`) as a function entry, and from the lock tables at `0x1145B520` and `0x1145B524` and a diagnostic event ring being NULL because the operating-system boot that allocates them is not run.
-- With those provided, the same constructors end in the firmware's own abort path, a semihosting exit call with reason `0x20026`, so they are failing assertions whose conditions are still unknown.
+- With those provided, the same constructors end in the firmware's own fatal-error path (a semihosting exit call with reason `0x20026`); its message is `Arithmetic exception: Divide By Zero`.
+- The divisor is the tick rate used by the tick-to-millisecond conversion, a word that the operating-system time initialisation sets to 32768 (the sleep clock) before anything else runs.
+- After that the constructors still return no object and spin in a firmware routine that walks a linked list of nested call contexts; the list keeps growing, so the cause is a firmware recursion that is not explained yet.
+- A previous run reported a non-empty framebuffer; that was the emulated stack overwriting the framebuffer region, not drawing, and no pixel has been painted so far.
 - `IShell` slot 21 is used only by a helper that sends the applet's own class the private event `0x7B0A` with `wParam = 4` and a result pointer in `dwParam`; the handler returns 1 and stores an interface pointer there, while `wParam = 1` returns the module name text.
 - `IShell` slot 42 is called only from the SQLite wrapper module during database setup, so neither slot is a paint notification.
 - Driving the real ICM object by hand returns `0x0E`/`0x14` on most slots and elects nothing; forcing it into `pApplet + 0x2C` makes OEM events `0x7B00..0x7B16` return 0 instead of 1 but still draws nothing and leaves `pApplet + 0x3580` at zero.
