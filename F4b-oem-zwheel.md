@@ -34,6 +34,8 @@
 - `IShell::CreateInstance` ordering that boots the title: core (`DISPLAY`/`HEAP`/`FILEMGR`) -> ROM `.mod` modules -> stub only for what no module implements. `ZEEBOMCP` (`0x01006C05` -> ctor `0x11085CB9`), `ICM` (`0x01011810` -> `0x10CA68D1`) and `IConfig` (`0x01001011` -> `0x112F2AA9`) come from the APPS constructor, not from a module; `IConfig` is what makes the applet read `tectoy.cfg` and `uiconfig.xml`.
 - Painting is **not** event-driven in this title: after start the applet only calls `IDisplay` clip methods, and sweeping `HandleEvent` over `0x00..0x30` and `0x100..0x130` (with timer pumping) produces zero draw calls. The RMUI paint cycle belongs to the shell (active form -> draw), which the harness does not model yet.
 - `0x0102FA3E` (signal factory, used by `isql.mod` mutex plumbing) is **not** exported by any of the 7 ROM modules; it is a shell interface and remains undocumented.
+- `forms.mod` paints through `0x104296CC` (Thumb): it creates a draw object with `CreateInstance(0x01028E13)`, applies `SetClipRect`/`GetClipRect` and draws the form's two optional sub-objects. Field map measured: `form+0x1C` = `IShell`, `form+0x68` = `IDisplay`, `form+0x6C` = paint rect, `form+0x80+0x30` and `+0x3C` = optional background objects. The painter only accepts `forms.mod` objects (a `widgets.mod` object fails on `+0x1C`).
+- Calling that painter on a real `RootForm` (`0x01028E51`) returns success but draws nothing: the widgets exist yet are not attached to the root form, so the missing piece is `AddWidget` on the active form.
 - Mutational controls prove the two ABI facts: `SWAP_HEAP_FILEMGR` and `SEEK_RETURNS_OFFSET` both break `prefsdb`, and `NO_XIP_DELEGATION` breaks `applet-create` (mocked ROM classes cannot boot the title).
 
 ## Pending
