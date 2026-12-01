@@ -57,6 +57,9 @@
 - Repeating that `CreateInstance` produces a real ICM (`0x30049CE8`), five more boot objects (41 -> 46) and lets `EVT_APP_START` return 0.
 - With a real ICM the start event reaches the surface routine at `tectoy.mod+0x65380`: it takes `IDisplay` slot 16 (device bitmap), then bitmap slot 13 with `0x280` x `0x1E0`, and stores **640 / 480 / 1280** at `form+0xB8 / +0xBC / +0xC0` (width, height, RGB565 pitch). No `DrawText`/`DrawRect` is issued yet.
 - That path also opens `tt_dlqueue.db`, which ships in no package because the device creates it on first run.
+- The surface descriptor copies its pixel pointer from `[bitmap + 0x08]` (`tectoy.mod + 0x65408`), so a real RGB565 buffer handed out there is addressable by the applet — yet a full boot plus event battery leaves **zero** pixels written.
+- `IDisplay` call histogram for the whole run is slots `0:4 1:3 16:1 18:3 19:3`: `DrawText`, `DrawRect`, `Blt` and `Update` are never called, so the applet never enters its paint path.
+- Driving the real ICM object by hand returns `0x0E`/`0x14` on most slots and elects nothing; forcing it into `pApplet + 0x2C` makes OEM events `0x7B00..0x7B16` return 0 instead of 1 but still draws nothing and leaves `pApplet + 0x3580` at zero.
 - The applet creates the root form, stores it at `pApplet + 0x24` and then calls **zero** of its vtable methods — during boot and across a 0x00..0x130 event battery. `RootForm` slot 3 is only a thunk that tail-calls the callback stored at `form + 0xC` with `form + 0x10`, without passing the event along.
 - Calling those slots with `(form, 0x700)` or `(form, IDisplay)` draws nothing: slots 6 (`0x10429295`) and 8 (`0x104295D5`) reject the parameters with `0x0E`, while slots 4 and 9 return pointers. The paint path stays `0x104296CC`, outside the vtable.
 - `IShell::CreateInstance` must write NULL into `*ppObj` before dispatching: leaving a stale pointer there makes the applet call a vtable slot with the wrong signature.
