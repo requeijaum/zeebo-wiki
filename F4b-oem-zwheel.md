@@ -44,6 +44,9 @@
 - `.bar` containers (Resource Manager) are `magic 0x0011` + registry of 8-byte entries `{type u16, id u16, unk u16, entry_idx u16}` at `+0x20` + an 8-byte index table `{offset u32, size u32}` absolute in the file; bitmap payloads start with a `u16` length then `"image/bmp"`. Validated against the 30 `.bar` files embedded in the 1.1.2 APPS image.
 - `LoadResData` is `IShell` vtable 18 and `LoadResString` vtable 17.
 - The title asks for `theme.bar` and `fontsize.map`, and neither exists in the 128 MB NAND image nor in the `274755` package: they belong to the moviNAND/eNAND boundary.
+- The OEM path is only partly wired: the applet asks for `ZEEBOMCP` (`0x01006C05`) and `ICM` (`0x01011810`) exactly once each, the MCP constructor (`0x11085CB9`) returns a real object, and the ICM constructor (`0x10CA68D0`) also works when called directly (`rc=0`, object returned), yet the applet never writes `pApplet + 0x2C` (ICM) nor `pApplet + 0x3580` (active widget) anywhere in the boot.
+- OEM events `0x7B0C`, `0x7B0D` and `0x7B10` are forwarded by the applet to the object at `pApplet + 0x2C` through vtable slot 3; with that field null the forward returns 1 and nothing happens.
+- `0x0102FA3E` is the class the applet asks the shell for most (1839 requests across 22 distinct CLSIDs) and it is still served by a stub.
 - The applet forwards events to the object stored at `pApplet + 0x3580` (its vtable slot 6), and that field is NULL after boot: no event ever reaches the widget dispatcher, which is why nothing paints.
 - `IDisplay` in the firmware uses `vtable index = SDK slot + 2`: `DrawText`=5, `DrawRect`=6, `BitBlt`=7, `Update`=8, `GetDeviceBitmap`=17, `SetClipRect`=19, `GetClipRect`=20, `Clone`=21; the shell owns the clip rect and the frame counter.
 - Mutational controls prove the two ABI facts: `SWAP_HEAP_FILEMGR` and `SEEK_RETURNS_OFFSET` both break `prefsdb`, and `NO_XIP_DELEGATION` breaks `applet-create` (mocked ROM classes cannot boot the title).
