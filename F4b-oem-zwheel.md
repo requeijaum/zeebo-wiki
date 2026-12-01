@@ -76,6 +76,8 @@
 - The opening animation form waits for the image object to report decode completion through its notify method (slot 10); without that the one-second poll gives up after 30 tries.
 - When the animation reaches its last frame the form calls `IShell` slot 36, which schedules an `AEECallback` (notify function at `+0x10`, data at `+0x14`) for the next event-loop turn; that callback calls root-form slot 6.
 - The start-up sound class `0x0100550D` depends on the audio path and fails inside its own media-data call; the audio path is hardware that this work does not emulate.
+- After the animation, root-form slot 6 asks the shell for two firmware classes (`0x01006C01` and `0x01011811`); both constructors return success with a NULL object, and repeating the call does not change that.
+- Inside the `0x01011811` constructor a long initialisation chain ends in a loop that reads a task-context structure at `0xFF000FF0` and keeps spinning; the working hypothesis, not yet confirmed, is that it waits for another firmware task that is not being run.
 - `IShell` slot 21 is used only by a helper that sends the applet's own class the private event `0x7B0A` with `wParam = 4` and a result pointer in `dwParam`; the handler returns 1 and stores an interface pointer there, while `wParam = 1` returns the module name text.
 - `IShell` slot 42 is called only from the SQLite wrapper module during database setup, so neither slot is a paint notification.
 - Driving the real ICM object by hand returns `0x0E`/`0x14` on most slots and elects nothing; forcing it into `pApplet + 0x2C` makes OEM events `0x7B00..0x7B16` return 0 instead of 1 but still draws nothing and leaves `pApplet + 0x3580` at zero.
