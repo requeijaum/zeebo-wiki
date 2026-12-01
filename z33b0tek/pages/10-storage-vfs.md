@@ -98,6 +98,27 @@ Running a title does not: a title only needs the VFS view of the files its archi
 
 Keeping that boundary explicit prevents the most expensive kind of scope creep: building a full storage stack for titles that only need a directory tree.
 
+## Firmware-resident static files and XIP modules
+
+Not every path under `fs:/mod/`, `fs:/mif/` and `fs:/shared/` lives on NAND EFS2.
+The 1.1.2 application processor image embeds a 178-entry NULL-terminated static file directory at `0x11424B9C..0x11424E64`.
+Each 24-byte descriptor records the `fs:/` path pointer, payload size, an optional 8-byte prefix size, total size and an in-image data address.
+The system extension modules (`forms.mod`, `widgets.mod`, `isql.mod`, `qcsans_ttf.mod`, `icontrols.mod`, `imenu.mod` and `framewidget.mod`) all reside there.
+Their companion `.mif` metadata files and `fs:/shared/fonts/tectoy.ttf` reside in the same table.
+Every embedded `.mod` carries `prefix_size = 8` with `[data_va] = 0x00010000` and `[data_va + 4] = 0x10A7440C`, and executes in place from `data_va + 8`.
+Evidence: direct read of the 178 descriptors and XIP module headers in the 1.1.2 APPS image.
+
+## Runtime contract observed on the device
+
+The `.mif` and header tables above describe the ABI, but two behaviours only show up when the real title asks for them.
+The embedded SQLite module (`isql.mod`) validates a database by seeking and reading fixed pages, so the return value of `IFile::Seek` decides whether the file is accepted.
+On the device `IFile::Seek` returns `AEE_SUCCESS` (`0`), and the new position is only observable through the following `Read`.
+Returning the new offset instead of success makes the integrity check fail.
+The heap interface (`IHeap`, class `0x01001002`) likewise returns `AEE_SUCCESS`.
+Its vtable is `0x113E0438` in the 1.1.2 APPS image, and `Malloc` and `Realloc` write the new pointer through the trailing `void **ppOut` argument.
+Evidence: LLE execution of the real `isql.mod` and `tectoy.mod` under Unicorn, driven by `tools/cpp/test_zwheel_boot_lle.cpp`.
+Swapping either behaviour reproduces the failure deterministically.
+
 ## Journal and recovery
 
 The firmware keeps a journal for crash recovery.

@@ -63,13 +63,15 @@ Column meanings that matter for behaviour:
 | flags | install and availability state |
 | lang_id | selects a row of TITLETEXT for the current locale |
 
-Language identifiers are ASCII four-character codes stored in 32 bits:
+Language identifiers are lowercase ASCII four-character codes (two letters and two spaces) stored in 32 bits, first letter in the low byte.
+The decimal column is what `TITLETEXT.lang_id` holds in the shipped `tt_game_info` (verified; the catalogue has only these three languages).
+Titles in `TITLETEXT.titletext` are UTF-8, so convert with `UTF8TOWSTR`, not byte by byte:
 
 | Language | Decimal | Hex | ASCII |
 |---|---|---|---|
-| Portuguese (Brazil) | 538997872 | 0x20205450 | "PT  " |
-| English | 538996325 | 0x20204545 | "EN  " |
-| Spanish | 538997605 | 0x20205345 | "ES  " |
+| Portuguese (Brazil) | 538997872 | 0x20207470 | "pt  " |
+| English | 538996325 | 0x20206e65 | "en  " |
+| Spanish | 538997605 | 0x20207365 | "es  " |
 
 A download queue database also carries a DBINFO table.
 A database file that exists but has no DBINFO table is rejected: the SQLite open fails and the UI stalls with no visible error.

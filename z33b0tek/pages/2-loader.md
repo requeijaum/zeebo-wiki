@@ -20,16 +20,16 @@ Observed combinations include a module with two archives, and a module with one 
 
 ## Module image: .mod
 
-- Flat ARM binary.
-  No header, no section table, no relocation table observed.
-- Position independent: the image can be placed at any base address. 
-- The entry point is at file offset 0. 
-- It is not an ELF, not a PE, and not a container of either. 
+- Two shapes appear in real dumps: headerless raw ARM images and `BREW` v1 stub-prefixed images.
+- A `BREW` v1 image opens with two branch words (`+0x00`, `+0x04`) followed by the ASCII magic `BREW`, version `1`, header size `0x40` and `code_offset = 0x200` at `+0x18`.
+- When entered at `+0x00`, the stub copies the two prefix words from `[mod_base - 8, mod_base - 4]` into `[mod_base + 0x1F8, mod_base + 0x1FC]` and branches to `mod_base + 0x200`.
+- Position independent: the image can be placed at any base address.
+- Internal PC-relative base calculations resolve to `code_base` (`+0x00` for raw images, `+0x200` for `BREW` v1 images).
+- It is not an ELF, not a PE, and not a container of either.
 - Nothing in the image names the runtime entry symbol;
   the runtime knows where to call because the convention is fixed.
 
-Verification: a real commercial module was loaded at an arbitrary address and single-stepped on an ARM interpreter.
-Twenty-three instructions executed, including two nested calls with correct prologue, epilogue and BX LR return, with no header parsing of any kind.
+Verification: both a headerless commercial module and the `BREW` v1 shell module were loaded at an arbitrary address and executed under an ARM interpreter through `AEEMod_Load`.
 
 ## Asset archive: GGZ
 

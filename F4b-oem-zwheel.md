@@ -13,6 +13,26 @@
 - SQLite 3 (1024B pages): GAMEINFO(game_id,class_id,playcount,dt_*,boxart,flags,size),
   TITLETEXT(game_id,lang_id,titletext), DBINFO(version,subversion) — DBINFO is the table
   missing from the empty `tt_dlqueue.db` in the zeebx fix.
-- Language FourCC: PT 0x20205450, EN 0x20204545, ES 0x20205345.
+- Language FourCC: pt 0x20207470 (538997872), en 0x20206e65 (538996325), es 0x20207365 (538997605) — lowercase "xx  ", low byte first (corrected 11-26 against tt_game_info).
+## [CONF] Firmware 1.1.2 Embedded ConstFile ROMFS & XIP Extensions (12-01, `1.1.2_APPS.bin`)
+- All BREW 4.0 / RMUI extensions required by Z-Wheel are XIP-compiled inside `1.1.2_APPS.bin`, indexed by a NULL-terminated 178-entry `ConstFile` directory at VA `0x11424b9c..0x11424e64` (24B descriptors `{path_va, 0, payload_sz, prefix_sz, total_sz, data_va}`):
+  - `fs:/mod/forms/forms.mod` (`0x10425ed4`, 0x44f4 B) + `forms.mif` → exports `0x01028e51` (root form) and `0x01028e4x`.
+  - `fs:/mod/widgets/widgets.mod` (`0x11339580`, 0x25f44 B) + `widgets.mif` → exports `0x01028e35`, `0x01028e2a`, `0x01028e14` (owner-draw/roller) + 50 widget CLSIDs.
+  - `fs:/mod/isql/isql.mod` (`0x10fad3c8`, 0x2eb7c B) + `isql.mif` → native ARM SQLite3 (`0x0102c4e8`).
+  - `fs:/mod/btfe/qcsans_ttf.mod` (`0x10bee0e8`, 0x3847c B) + `btfe.mif` → TrueType engine (`0x01035156`), alongside `fs:/shared/fonts/tectoy.ttf` at `0x113a6bc0` (158,908 B).
+  - `IVectorModel` (`0x0100104f`) is built into the core `aee` module (`0x105eb6dc` → `0x105c6560` / ctor `0x10d486d8`).
+- Every XIP module in `1.1.2_APPS.bin` carries an 8B prefix `[code_va-8]=0x10000`, `[code_va-4]=0x10a7440c` (the firmware's 200-slot `AEEHelperFuncs` table: `memmove=0x107c5c4d`, `memset=0x107c5c55`, `MALLOC=0x10d6f945`, `FREE=0x11155879`, `DBGPRINTF=0x11155861`, `GETUPTIMEMS=0x1130a3ed`).
+- `tectoy.mod` has a 0x200-byte `BREW` v1 relocation stub (`+0x00..+0x1ff`) that copies `[mod_base-8,-4]` to `[mod_base+0x1f8,+0x1fc]` before jumping to `code_base = mod_base + 0x200`.
+- LLE guard-page parser proofs (`zeebo-lle/tools/cpp/test_zwheel_parsers_lle.cpp`): `QXModelSerialize` (`+0x48658`), `QXAnimation` (`+0x44368`), and `QXTexture` (`+0x4e768`) pass cleanly on factory assets (`stage_top_model.qxm`, `stage_top_anim.qxa`, `stage_roof_light_m.qxt`) and deterministically fault on guard pages (`UC_MEM_WRITE_PROT` at `+0x48918` / adjacent vptr clobber for QXM; `UC_MEM_READ_PROT` heap over-read in `memmove` for truncated QXT).
+## [CONF] LLE boot of `tectoy.mod` on ROM-resident classes (12-01, `tools/cpp/test_zwheel_boot_lle.cpp`)
+- Full chain runs on real ARM code, no HLE of forms/widgets/isql/ttf: `AEEMod_Load` of the 7 XIP `.mod` -> `PrefsDB_Init` (`mod_code + 0x430B4`) -> `IModule::CreateInstance(0x01070798)` -> `HandleEvent(EVT_APP_START = 0)`, all returning `0`.
+- Title loaded at `0x16000000` with the BREW prefix `[mod-8] = 0x10000`, `[mod-4] = 0x10A7440C`; applet `HandleEvent` resolves to `mod_code + 0x0E1C` (`ldr ip,[r0,#0x18]; bx ip`).
+- During `AEEApplet_Init` the applet posts **10 x AEEEvent `0x7B0A`** to itself through `IShell::SendEvent` (vtable 21, `wParam = 4`, `dwParam` = pointer to a stack record), so a shell must dispatch them synchronously or the applet never reaches its initial state.
+- `PrefsDB_Init` opens `tt_prefs.db` through the real `IFileMgr`/`IFile` and runs SQLite's `cbIntegrityCheck`; it only succeeds when `IFile::Seek` (vtable 7) returns `AEE_SUCCESS`, and when `0x01001002 = HEAP` / `0x01001003 = FILEMGR` are not swapped.
+- `IHeap` (`vtbl 0x113E0438`) is `Malloc(this, sz, ppOut)` / `Realloc(this, ptr, sz, ppOut)` returning `AEE_SUCCESS`; the ISQL manager dereferences the written pointer, not the return value.
+- Runtime boundary of the harness (still not LLE): `AEEHelperFuncs` malloc/free/realloc/dbgprintf/uptime/GetAppInstance/GetActiveIShell, high-res timer MMIO `0xC5400000`, and OKL4 kernel mutex helpers `0x11166E50/0x11166E98/0x1112FC08` (no-op under cooperative single-thread).
+- Mutational controls prove the two ABI facts: `SWAP_HEAP_FILEMGR` and `SEEK_RETURNS_OFFSET` both break `prefsdb`, and `NO_XIP_DELEGATION` breaks `applet-create` (mocked ROM classes cannot boot the title).
+
 ## Pending
 - Who calls Z-Wheel at boot (AppMgr gate?); parked-fork confrontation.
+- First frame: the applet already registers timers and issues `IDisplay` draw calls in the boot harness, but no sink is wired yet.
