@@ -27,3 +27,13 @@
 | 22 | NotifyEnable | int | po, AEECallback *pcb |
 | 23 | CreateDIBitmapEx | int | po, IDIB **ppIDIB, int nDepth, int nHeight, int nWidth, int nPaletteSize, int cbExtra |
 | 24 | SetPrefs | int | po, const char *pchSettings, int cSettings |
+
+## Observed numbering in the OEM widget firmware
+The widget library of the OEM shell calls the display object with slot numbers one higher than the SDK table above for most methods.
+DrawText is reached at slot 4 and SetColor at slot 10, one above the SDK numbers 3 and 9.
+SetClipRect is reached at slot 18 and GetClipRect at slot 19, one above the SDK numbers 17 and 18.
+An extra entry therefore sits before DrawText, and the SDK order is preserved after it.
+Other slots were not checked against the firmware.
+This mapping is inferred from call arguments, for example a colour type and an RGBVAL for slot 10, and not from a header.
+SetColor with type 1 sets the text colour and returns the previous colour.
+Colours are RGBVAL values in 0xRRGGBBAA order, and the value 0xFFFFFFFF means no colour.
