@@ -97,6 +97,20 @@
 - `IDisplay` in the firmware uses `vtable index = SDK slot + 2`: `DrawText`=5, `DrawRect`=6, `BitBlt`=7, `Update`=8, `GetDeviceBitmap`=17, `SetClipRect`=19, `GetClipRect`=20, `Clone`=21; the shell owns the clip rect and the frame counter.
 - Mutational controls prove the two ABI facts: `SWAP_HEAP_FILEMGR` and `SEEK_RETURNS_OFFSET` both break `prefsdb`, and `NO_XIP_DELEGATION` breaks `applet-create` (mocked ROM classes cannot boot the title).
 
+## [CONF] First rendered screen: the Z-Pad instructions page (12-01, LLE boot harness)
+- With a framebuffer sink wired, the Z-Wheel boot paints its Z-Pad instructions page from real ARM code.
+- The page is a 640x480 screen with a light grey background and the title `Z-Pad` at the top.
+- A 576x313 dark panel sits at (32,100), and a 282x269 photo of the Dragon controller sits inside it at (42,110).
+- The long instruction text is a widget at x=330 that starts right after the photo (42+282=324).
+- The images are PNG resources of type 6 in the `.brf` files, selected by resource id through a `LoadResImage(file, id)` call.
+- Inside a `.brf` type 6 resource, a 16-bit size that counts its own two bytes precedes the MIME string `image/png`, then the PNG data.
+- A text widget draws the whole paragraph once per visual line, shifted left by the line start, and relies on the rectangle argument of `DrawText` to hide the rest.
+- That rectangle is the fourth stack argument of `IDisplay::DrawText` and carries the exact width of each wrapped line.
+- Fitting a greedy word wrap of `tectoy.ttf` to those widths gives a body size of about 21 px with a column of about 233 px.
+- That size is an estimate, because `fontsize.map` does not exist in the dumps.
+- The image widgets keep a size cache filled by `IImage` slot 12 with a 12-byte buffer, and an unfilled cache leaves the text clip empty.
+- When `IImage::GetInfo` returns zero sizes, the title lays its text out with a negative x, because it centres the text on half the width of the sibling image.
+
 ## Pending
 - Who calls Z-Wheel at boot (AppMgr gate?); parked-fork confrontation.
 - First frame: the applet already registers timers and issues `IDisplay` draw calls in the boot harness, but no sink is wired yet.
