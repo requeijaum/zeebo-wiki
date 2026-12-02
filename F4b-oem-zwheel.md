@@ -139,6 +139,22 @@
 - The arrow key codes are `0x10` and `0x11` for vertical and `0x12` and `0x13` for horizontal.
 - The `0x7B03` and `0x7B04` events are not sent by the app; a device monitor in the OEM firmware module sends them when its device list gains or loses an entry.
 
+## [CONF] How the device monitor and the analog stick reach the app (12-02, LLE boot harness)
+- The OEM firmware module registers its device monitor the same way the app registers its own callback.
+- It creates a callback registry object, makes a signal whose callback is the monitor, and hands the signal id to slot 6 of the HID object.
+- The monitor lists devices through slot 7 of the HID object in two calls.
+- The first call has no buffer and returns the device count, and the second call fills a buffer with one 32-bit id per device.
+- The monitor keeps the previous count and list and compares them each time the signal fires.
+- A new id makes it send `0x7B03` to the active application through slot 21 of the shell object, and a missing id makes it send `0x7B04`.
+- With an unchanged list it sends nothing.
+- The OEM module reads its helper-function table from the word just before its entry function, and about sixty call sites use an entry address with the Thumb bit set, which needs an aligned read to give the real table.
+- The analog stick reaches the app through the device signal and not through the key path.
+- The device descriptors in slots 11 and 12 give the minimum and maximum of each axis, and the report carries X in word 1 and Y in word 2.
+- X at the minimum gives `0xE033`, X at the maximum gives `0xE034`, Y at the minimum gives `0xE031`, and Y at the maximum gives `0xE032`.
+- The digital buttons are not read from the report, so they must reach the app as ordinary key events.
+- The "controller connected" dialog opened by `0x7B03` has not closed on any key tried or on a virtual timer.
+
 ## Pending
 - Who calls Z-Wheel at boot (AppMgr gate?); parked-fork confrontation.
 - Which system component sends `0x7B02`..`0x7B04` on a real device, and what `0x7B02` does besides setting state flags.
+- Which event closes the "controller connected" dialog (the message asks for button 1), and whether it comes from the key path or from a command event.
