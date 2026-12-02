@@ -153,6 +153,8 @@
 - X at the minimum gives `0xE033`, X at the maximum gives `0xE034`, Y at the minimum gives `0xE031`, and Y at the maximum gives `0xE032`.
 - The digital buttons are not read from the report, so they must reach the app as ordinary key events.
 - The "controller connected" dialog opened by `0x7B03` has not closed on any key tried or on a virtual timer.
+- A later device-list change replaces it, because the app destroys the old dialog and opens a new message.
+- A list that gains an entry gives `0x7B03` and the message `0x5EE`, and a list that loses an entry gives `0x7B04` and the message `0x5ED`.
 
 ## Pending
 - Who calls Z-Wheel at boot (AppMgr gate?); parked-fork confrontation.
