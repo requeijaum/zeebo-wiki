@@ -121,9 +121,11 @@
 - Arrow keys, SELECT and the confirm key (`0xE031`..`0xE035`, `0xE064`) are not handled by the applet and change nothing on screen.
 - The Z-Pad form key handler is two instructions that return "handled" for every key, so it cannot scroll the text.
 - The CLR key is consumed by the applet, but it only stops the applet from re-arming its timers.
-- OEM events `0x7B03` and `0x7B04` make the applet open a form by resource id (`0x5EE` and `0x5ED`), so screen changes are commands sent to the applet and not key presses.
+- OEM events `0x7B03` and `0x7B04` make the applet show a message screen built from a string resource id (`0x5EE` and `0x5ED`).
+- String `0x5ED` reads "Please reconnect Z-Pad." and string `0x5EE` reads "Z-Pad connected, press '1' button to continue."
+- So `0x7B04` means the controller was disconnected and `0x7B03` means it was connected, and these are system events tied to the controller and not key presses.
 - `0x7B02` only changes applet state flags and draws nothing.
 
 ## Pending
 - Who calls Z-Wheel at boot (AppMgr gate?); parked-fork confrontation.
-- Which system component sends `0x7B02`..`0x7B04` on a real device, and what the resource ids `0x5ED` and `0x5EE` hold.
+- Which system component sends `0x7B02`..`0x7B04` on a real device, and what `0x7B02` does besides setting state flags.
