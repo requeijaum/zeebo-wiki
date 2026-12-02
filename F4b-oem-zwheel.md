@@ -126,6 +126,19 @@
 - So `0x7B04` means the controller was disconnected and `0x7B03` means it was connected, and these are system events tied to the controller and not key presses.
 - `0x7B02` only changes applet state flags and draws nothing.
 
+## [CONF] How the Z-Wheel opens the controller (12-02, read from the app code and exercised in the LLE boot harness)
+- The app creates an HID object (class `0x0106C411`) and a callback registry object (class `0x01041207`).
+- It hands the registry a callback named `DeviceConnectCB` and passes the resulting signal id to slot 6 of the HID object.
+- It also registers two event types, `0x0106C3FD` and `0x0106C3FC`, through slot 7 of the HID object.
+- When the signal fires, the callback loops on slot 5 ("next event") and reads each event with slot 4.
+- To open a device it calls slot 3 of the HID object, which returns a device object.
+- It then creates a second signal for that device and binds it with slot 14 of the device object.
+- It reads a 12-byte info block with slot 4, where a 16-bit product id sits at offset 4 and a 16-bit vendor id at offset 6.
+- The app accepts three pairs: vendor `0x0583` with product `0xA009`, vendor `0x0E8F` with product `3`, and vendor `0x1A5C` with product `0x3033`.
+- The device signal reads a report with slot 10 of the device object and turns two analog axes into arrow keys.
+- The arrow key codes are `0x10` and `0x11` for vertical and `0x12` and `0x13` for horizontal.
+- The `0x7B03` and `0x7B04` events are not sent by the app; a device monitor in the OEM firmware module sends them when its device list gains or loses an entry.
+
 ## Pending
 - Who calls Z-Wheel at boot (AppMgr gate?); parked-fork confrontation.
 - Which system component sends `0x7B02`..`0x7B04` on a real device, and what `0x7B02` does besides setting state flags.
