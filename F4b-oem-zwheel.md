@@ -44,7 +44,8 @@
 - `.bar` containers (Resource Manager) are `magic 0x0011` + registry of 8-byte entries `{type u16, id u16, unk u16, entry_idx u16}` at `+0x20` + an 8-byte index table `{offset u32, size u32}` absolute in the file; bitmap payloads start with a `u16` length then `"image/bmp"`. Validated against the 30 `.bar` files embedded in the 1.1.2 APPS image.
 - `LoadResData` is `IShell` vtable 18 and `LoadResString` vtable 17.
 - The title asks for `theme.bar` and `fontsize.map`, and neither exists in the 128 MB NAND image nor in the `274755` package: they belong to the moviNAND/eNAND boundary.
-- The OEM path is only partly wired: the applet asks for `ZEEBOMCP` (`0x01006C05`) and `ICM` (`0x01011810`) exactly once each, the MCP constructor (`0x11085CB9`) returns a real object, and the ICM constructor (`0x10CA68D0`) also works when called directly (`rc=0`, object returned), yet the applet never writes `pApplet + 0x2C` (ICM) nor `pApplet + 0x3580` (active widget) anywhere in the boot.
+- The OEM path is only partly wired: the applet asks for `ZEEBOMCP` (`0x01006C05`) and `ICM` (`0x01011810`) exactly once each, the MCP constructor (`0x11085CB9`) returns a real object, and the ICM constructor (`0x10CA68D0`) also works when called directly (`rc=0`, object returned), yet the applet never writes `pApplet + 0x2C` (ICM) anywhere in the boot.
+- The field `pApplet + 0x3580` is filled by a path this harness does not attribute to a single write, and it ends the boot non-NULL.
 - OEM events `0x7B0C`, `0x7B0D` and `0x7B10` are forwarded by the applet to the object at `pApplet + 0x2C` through vtable slot 3; with that field null the forward returns 1 and nothing happens.
 - The ICM request is made with `ppObj = pApplet + 0x28` (an applet temp slot), and a module that does not implement a class writes NULL into the `ppObj` it was given: `isql.mod 0x10FD4E36`, `icontrols.mod 0x109D5338`, `imenu.mod 0x109DCADE` and `tectoy.mod 0x16001018` all do it. A shell that hands the caller's `ppObj` to every module therefore erases the caller's slot — a harness artifact, not firmware behaviour.
 - A faithful shell must give every module probe its own `ppObj` scratch, and that scratch must be per call depth: a module's `CreateInstance` can itself call `CreateInstance`, and a single shared scratch lets the inner call overwrite the outer result. With a per-depth scratch the whole boot becomes identical (41 objects, 1908 `CreateInstance` calls, ICM requested once), so the earlier divergence was a harness defect, not firmware behaviour.
@@ -93,7 +94,8 @@
 - Calling those slots with `(form, 0x700)` or `(form, IDisplay)` draws nothing: slots 6 (`0x10429295`) and 8 (`0x104295D5`) reject the parameters with `0x0E`, while slots 4 and 9 return pointers. The paint path stays `0x104296CC`, outside the vtable.
 - `IShell::CreateInstance` must write NULL into `*ppObj` before dispatching: leaving a stale pointer there makes the applet call a vtable slot with the wrong signature.
 - `0x0102FA3E` is the class the applet asks the shell for most (1839 requests across 22 distinct CLSIDs) and it is still served by a stub.
-- The applet forwards events to the object stored at `pApplet + 0x3580` (its vtable slot 6), and that field is NULL after boot: no event ever reaches the widget dispatcher, which is why nothing paints.
+- The applet forwards events to the object stored at `pApplet + 0x3580` (its vtable slot 6).
+- Earlier notes said that field stays NULL after boot; that was wrong, because it holds a heap object of class `0x01006C02` once the boot finishes.
 - `IDisplay` in the firmware uses `vtable index = SDK slot + 2`: `DrawText`=5, `DrawRect`=6, `BitBlt`=7, `Update`=8, `GetDeviceBitmap`=17, `SetClipRect`=19, `GetClipRect`=20, `Clone`=21; the shell owns the clip rect and the frame counter.
 - Mutational controls prove the two ABI facts: `SWAP_HEAP_FILEMGR` and `SEEK_RETURNS_OFFSET` both break `prefsdb`, and `NO_XIP_DELEGATION` breaks `applet-create` (mocked ROM classes cannot boot the title).
 
@@ -111,6 +113,17 @@
 - The image widgets keep a size cache filled by `IImage` slot 12 with a 12-byte buffer, and an unfilled cache leaves the text clip empty.
 - When `IImage::GetInfo` returns zero sizes, the title lays its text out with a negative x, because it centres the text on half the width of the sibling image.
 
+## [CONF] The Z-Pad page is the idle screen, and navigation comes from events (12-01, LLE boot harness)
+- After the opening animation only two timers remain pending: a 6000 ms one that ends the welcome screen and a 120000 ms one owned by the applet.
+- Without input the welcome screen stays up until that 120 s timer fires, and then the Z-Pad instructions page appears.
+- A harness that re-fires every timer on every round reaches the Z-Pad page at once, which hides this timing.
+- A virtual clock that fires the nearest timer at its due time, once, reproduces the real ordering.
+- Arrow keys, SELECT and the confirm key (`0xE031`..`0xE035`, `0xE064`) are not handled by the applet and change nothing on screen.
+- The Z-Pad form key handler is two instructions that return "handled" for every key, so it cannot scroll the text.
+- The CLR key is consumed by the applet, but it only stops the applet from re-arming its timers.
+- OEM events `0x7B03` and `0x7B04` make the applet open a form by resource id (`0x5EE` and `0x5ED`), so screen changes are commands sent to the applet and not key presses.
+- `0x7B02` only changes applet state flags and draws nothing.
+
 ## Pending
 - Who calls Z-Wheel at boot (AppMgr gate?); parked-fork confrontation.
-- First frame: the applet already registers timers and issues `IDisplay` draw calls in the boot harness, but no sink is wired yet.
+- Which system component sends `0x7B02`..`0x7B04` on a real device, and what the resource ids `0x5ED` and `0x5EE` hold.
