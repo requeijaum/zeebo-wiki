@@ -118,7 +118,8 @@
 - Without input the welcome screen stays up until that 120 s timer fires, and then the Z-Pad instructions page appears.
 - A harness that re-fires every timer on every round reaches the Z-Pad page at once, which hides this timing.
 - A virtual clock that fires the nearest timer at its due time, once, reproduces the real ordering.
-- Arrow keys, SELECT and the confirm key (`0xE031`..`0xE035`, `0xE064`) are not handled by the applet and change nothing on screen.
+- Arrow keys, SELECT and the key `0xE064` are not handled by the applet and change nothing on screen.
+- Controller button 1 is `AVK_GP_1` (`0xE063` by the firmware key table), and the form toolkit consumes it without any change in the applet.
 - The Z-Pad form key handler is two instructions that return "handled" for every key, so it cannot scroll the text.
 - The CLR key is consumed by the applet, but it only stops the applet from re-arming its timers.
 - OEM events `0x7B03` and `0x7B04` make the applet show a message screen built from a string resource id (`0x5EE` and `0x5ED`).
