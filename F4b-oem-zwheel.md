@@ -157,6 +157,23 @@
 - A later device-list change replaces it, because the app destroys the old dialog and opens a new message.
 - A list that gains an entry gives `0x7B03` and the message `0x5EE`, and a list that loses an entry gives `0x7B04` and the message `0x5ED`.
 
+## [CONF] The 3D stage: how the Z-Wheel draws its carousel (12-04, LLE boot harness)
+- The Z-Wheel app builds its carousel stage with an owner-draw widget, and the widget holds a small block of callbacks.
+- The block has the draw function, the destroy function, the stage state, and the width and height of the widget.
+- The stage reads its size through slot 4 of the shell object as two 16-bit values, width then height, at the start of the output buffer.
+- If that size is zero, the frustum comes out empty and the stage never invalidates itself, so nothing is drawn.
+- With 640 by 330 the frustum is symmetric, with left and right at 0.5627, bottom and top at 0.29, near at 1.1 and far at 1000.
+- The stage then redraws on every timer tick, with eight array draws and sixty-four indexed draws per frame.
+- The app gets its GL object through the legacy ABI: a table of 80 slots with no `this` argument, where the first argument of each call sits in the first register.
+- The order is the alphabetical list of the fixed-point OpenGL ES 1.0 functions, and the slot is three plus the index in that list.
+- Slot 37 is `glGetError`, slot 39 is `glGetString`, slot 74 is `glTexImage2D` and slot 75 is `glTexParameterx`.
+- The EGL object has slot 4 for `eglGetDisplay`, slot 7 for `eglQueryString` and slot 8 for `eglGetProcAddress`.
+- The app calls `glGetString` with the extensions name and searches the answer, so the string must exist in guest memory.
+- The textures come as ATC blocks (`0x8C92` for RGB and `0x8C93` for explicit alpha) or as plain RGB and RGBA mipmaps.
+- The slide banners are 64 by 64 ATC textures of 2048 bytes each.
+- The roller loads its images as bitmaps: it asks the loaded image for its size, creates a compatible bitmap, copies the image into it, and reads the DIB fields for width, height, pitch and data.
+- The roller needs three layers, and the third is skipped when the image-size query of the first image answers zero.
+
 ## Pending
 - Who calls Z-Wheel at boot (AppMgr gate?); parked-fork confrontation.
 - Which system component sends `0x7B02`..`0x7B04` on a real device, and what `0x7B02` does besides setting state flags.
