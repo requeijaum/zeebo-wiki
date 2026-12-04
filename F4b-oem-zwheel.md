@@ -174,6 +174,15 @@
 - The roller loads its images as bitmaps: it asks the loaded image for its size, creates a compatible bitmap, copies the image into it, and reads the DIB fields for width, height, pitch and data.
 - The roller needs three layers, and the third is skipped when the image-size query of the first image answers zero.
 
+## [CONF] The carousel ring and its auto-rotation (12-04, LLE boot harness)
+- The stage draws five slides per frame, one after another.
+- Each slide gets a translation of about 0, 9.2 and -2.14 units, then a rotation around the vertical axis.
+- At rest the five slides sit on a ring at 360, 330, 300, 30 and 60 degrees, so neighbours are 30 degrees apart.
+- The module configuration file has a `stage_autorotate_secs` key, and the shipped value is 24 seconds.
+- After that time the ring turns by 3 degrees per frame, and the animation settles after about 42 frames.
+- The ring then rests again until the next period, so a single timer drives each step.
+- A simulation that stops after a few seconds of device time never shows this motion.
+
 ## Pending
 - Who calls Z-Wheel at boot (AppMgr gate?); parked-fork confrontation.
 - Which system component sends `0x7B02`..`0x7B04` on a real device, and what `0x7B02` does besides setting state flags.
