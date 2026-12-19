@@ -19,6 +19,17 @@ Observed naming rules:
 - Private directories use a tilde followed by the class ID in hex. 
 - Metadata files are named by app ID, for example fs:/mif/274755.mif. 
 
+## Homebrew installation layout
+
+The engineering applet's Memory Copy command reads the card root as `fs:/card0/` and copies only `mif/` and `mod/` to internal storage.
+A tested homebrew package puts `mif/<name>.mif`, `mod/<name>/<name>.mod` and an empty `<name>.sig` beside the module.
+Its marker directory `ZB/` and asset directories such as `games/` remain on the card and are not copied.
+After Memory Copy and a reboot, the applet appears in the Appmgr list.
+The Z-Wheel shell lists only titles registered in `tt_game_info`, so a third-party applet is not expected there.
+For an applet to open `fs:/card0/`, its MIF must include the dependency class `0x0101414E` in the `(0x5000,3)` record.
+The tested package declares that dependency and reads its assets from `fs:/card0/` after installation.
+Evidence: Memory Copy installation and Appmgr listing on a retail console with the v0.12 package, plus the MIF record layout on the Loader page.
+
 ## Interfaces
 
 <!-- BEGIN GENERATED: IFileMgr -->

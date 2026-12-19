@@ -54,7 +54,7 @@ Used by titles that ship a resources.bar.
 The title opens it through ISHELL_LoadResDataEx, so there is no parser inside the module to trace.
 The layout below was derived from raw bytes and cross-checked against embedded file signatures.
 
-Header, 30 bytes, little-endian:
+Header, 32 bytes, little-endian:
 
 | Offset | Size | Meaning |
 |---|---|---|
@@ -67,7 +67,7 @@ Header, 30 bytes, little-endian:
 | 16 | 4 | index table start, equal to offset 8 plus length 12 |
 | 20 | 4 | index table entry count |
 | 24 | 4 | start of resource data, equal to the first index offset |
-| 28 | 2 | end offset (u16), may be followed by a footer |
+| 28 | 4 | total resource-data byte count; trailing bytes after it are a footer |
 
 Entry and directory records:
 
@@ -82,20 +82,44 @@ Verification: on a real resources.bar, embedded RIFF, ID3 and PNG file signature
 The MIF is the same container as the BAR, with the resource directory naming the module fields.
 Verified on 62 shipped titles, cross-checked against BAR payloads and the public SDK:
 
-- Header: 30 bytes, little-endian, as the table above.
-- The header holds magic 0x0011, two version fields, registry, index, data and end offsets.
+- Header: 32 bytes, little-endian, as the table above.
+- The header holds magic 0x0011, two version fields, registry, index, data start and data size.
+- The data size at offset 28 is the byte count of the section data.
+- A footer may follow the section data.
 - Registry records are 8 bytes, read as four u16 fields.
-- The fields are type, requested id, unknown and entry index.
+- The fields are type, requested id, unknown and entry index into the offset table.
+- The offset table has one 32-bit absolute offset per entry plus a final offset that closes the last section.
 - String payloads carry an encoding marker byte before the text.
 - The marker 0x03 selects 8-bit text.
 - The markers 0xFF 0xFE and 0xFE 0xFF select UTF-16 with a BOM.
 - A reader scans for markers rather than splitting on nulls.
 - Resource IDs 6, 7 and 8 are the company, copyright and version fields (AEEShell IDS_MIF_COMPANY / IDS_MIF_COPYRIGHT / IDS_MIF_VERSION).
 - ISHELL_GetAppAuthor / GetAppCopyright / GetAppVersion select them with a null file name.
-- Some files carry trailing bytes after the last index offset.
-- They are a footer, not resources, and a strict reader must validate the end offset.
+- Some files carry trailing bytes after the last section.
+- Those trailing bytes are a footer, not resources.
 - The MIF directory also carries the applet record with the class ID, read by walking the offset table.
 - The module and the runtime class registry are alternative sources.
+
+The layout used by an installed homebrew package differs in which record IDs it populates, not in the container header.
+The tested package was copied by Memory Copy on a retail console and listed in the Appmgr with these records:
+
+| Record `(type, id)` | Size | Content |
+|---|---|---|
+| `(0x0006, 21)` | 12,354 bytes | 64x64 icon: `0c 00`, ASCII `image/bmp` and NUL, then a 24-bit BMP |
+| `(0x0006, 23)` | 834 bytes | 16x16 icon in the same wrapper |
+| `(0x0001, 20)` | variable | title text, UTF-16LE with BOM `ff fe` |
+| `(0x5000, 0)` | 40 bytes | module record: first u32 `0x1002`, zeros, privilege mask `0xFFFF` at offset 24, dependency count 1 at offset 30 |
+| `(0x5000, 2)` | 20 bytes | applet record: class ID, 0, app id `20`, 0, flags 0 |
+| `(0x5000, 3)` | 8 bytes | one dependency class ID followed by a zero terminator |
+
+The applet and module records are type `0x5000`, distinct from the text and image records.
+The dependency record carries a null-terminated list of class IDs.
+The tested package uses `0x0101414E`, the card access class.
+Software that opens `fs:/card0/` needs that dependency in the MIF, because the VFS denies the drive paths without it.
+In the same package, the MIF sits beside a headerless ARM `.mod` and an empty `.sig`.
+The pair installs together.
+Two smaller MIF variants, 80 bytes and 264 bytes, were copied by Memory Copy on a retail console without producing an Appmgr entry.
+The precise cause of that absence was not isolated, so the larger record set is the one with observed success.
 
 ## Asset archive: PAKZ
 

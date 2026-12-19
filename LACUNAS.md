@@ -1,5 +1,5 @@
 # Declared Gaps of the Clone [CONF] (each with an address)
-- MIF: UTF-16LE strings only; resource/ClassID/privilege tables NOT understood (`mif.h`).
+- MIF: header de 32 B (`<4H6I>`), índice de 8 B/registro, tabela de offsets `(N+1) u32` e registros `(0x0006,0x0001,0x5000)` foram mapeados nos MIFs comerciais e no layout homebrew testado (Zeebo Backup v0.12); o significado de todos os `type/id` alternativos de 62 títulos ainda não foi mapeado (`mif.h`).
 - BAR: off8 sub-table (32B header) NOT consumed/deferred (`bar.h`).
 - Context +0x2c: non-null relative-vtable object, unknown interface (Peggle) (`mod_runtime.h`).
 - Parked fork: no audio decoder; START busy-wait (TIMER_PREEMPT pending).
