@@ -21,7 +21,7 @@ Observed naming rules:
 
 ## Homebrew installation layout
 
-The engineering applet's Memory Copy command reads the card root as `fs:/card0/` and copies only `mif/` and `mod/` to internal storage.
+The engineering applet's Memory Copy command reads the card root as `fs:/card0/` and copies `mif/`, `mod/` and `lctsys/` to internal storage.
 A tested homebrew package puts `mif/<name>.mif`, `mod/<name>/<name>.mod` and an empty `<name>.sig` beside the module.
 Its marker directory `ZB/` and asset directories such as `games/` remain on the card and are not copied.
 After Memory Copy and a reboot, the applet appears in the Appmgr list.
