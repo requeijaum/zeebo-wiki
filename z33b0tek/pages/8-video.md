@@ -181,21 +181,24 @@ A dump taken from a real console (platform id 16000) gives the platform's own an
 | Stencil bits | 0 |
 | EGL version string | 2.07.050110.34681 |
 
-EGL extensions announced: `EGL_QUALCOMM_COLOR_BUFFER`, `EGL_QUALCOMM_get_color_buffer`, `EGL_EXT_swap_control`, and the surface extras scale, rotate, transparency, color_key and overlay.
+EGL announces `EGL_QUALCOMM_COLOR_BUFFER`, `EGL_QUALCOMM_get_color_buffer` and `EGL_EXT_swap_control`.
+It also announces surface extras for scale, rotate, transparency, color_key and overlay.
 
 GL extensions announced:
 
 - `GL_ARB_texture_env_combine`, `_crossbar`, `_dot3`, `GL_ARB_texture_mirrored_repeat`, `GL_ARB_vertex_buffer_object`.
 - `GL_ATI_extended_texture_coordinate_data_formats`, `GL_ATI_imageon_misc`, `GL_ATI_texture_compression_atitc`.
 - `GL_EXT_blend_equation_separate`, `_func_separate`, `_minmax`, `_subtract`, `GL_EXT_stencil_wrap`.
-- `GL_OES_byte_coordinates`, `_compressed_paletted_texture`, `_draw_texture`, `_fixed_point`, `_matrix_palette`, `_point_size_array`, `_point_sprite`, `_read_format`, `_single_precision`, `_vertex_buffer_object`.
+- `GL_OES_byte_coordinates`, `_compressed_paletted_texture`, `_draw_texture`, `_fixed_point`.
+- `GL_OES_matrix_palette`, `_point_size_array`, `_point_sprite`, `_read_format`.
+- `GL_OES_single_precision`, `_vertex_buffer_object`.
 - `GL_QUALCOMM_vertex_buffer_object`.
 
 Declared in the SDK headers or named by shipped modules, but absent from the list:
 
 - `GL_OES_framebuffer_object` and therefore `glGenerateMipmapOES`.
 - `GL_OES_query_matrix`, `GL_OES_texture_cube_map`, `GL_QUALCOMM_IMAGEON`.
-- `GL_OES_texture_mirrored_repeat` and the `GL_OES_blend_*` names; the ARB and EXT forms are the ones present.
+- `GL_OES_texture_mirrored_repeat` and the `GL_OES_blend_*` names, while the ARB and EXT forms are the ones present.
 - Point parameters, `EGL_QUALCOMM_get_power_level` and `get_color_buffer_info`.
 
 This agrees with the developer guide, which lists no render-to-texture, no automatic mipmaps and no matrix get.

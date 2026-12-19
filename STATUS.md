@@ -6,6 +6,7 @@
 | F2-runtime | 15/09 | mod_runtime/hle/ishell.h + ROADMAP fork |
 | F3-brew | 15/09 | ishell/idisplay/file/heap/font clone |
 | F4-input | 15/09 | shadow_inc fork + hid_hle clone |
+| F4-input — Boomerang 15a2:0003 | 19/12 | descritor sysfs, capturas `zeebo-better-boomerang` (axis-sign/output-probe), usbmon bus 3 dev 064, Zeebo real |
 | F4b-oem-zwheel | 15/09 | BrewZWheelOem.h + commits zeebx |
 | F5-video | 15/09 | gl_hle.cpp clone |
 | F6-audio | 15/09 | media_hle clone |
@@ -21,4 +22,5 @@
 
 | z33b0tek (site) | 15/09 | MIF/BAR header, PAKZ, survey de contentores, extension gating |
 | z33b0tek (site) — seção Security | 23/11 | firmware 1.1.2 (APPS + AMSS): key gate, RDevMap, parser QX, superfície AT, cadeia de autocópia, stack USB host (EHCI/usbhost/hub/HID) e interface do cartão (GSTK, dois mecanismos de comando pendente) |
+| z33b0tek (site) — seção Input/Boomerang | 19/12 | descritor HID 15a2:0003, output report de ativação, relatório de 10 bytes, eixos medidos e teste em Zeebo real |
 | F5-video (dump EGL/GLES real) / LACUNAS | 26/11 | 4 dumps de hardware do usuário |

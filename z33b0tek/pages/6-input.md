@@ -110,6 +110,37 @@ Connect and disconnect events, because some titles wait for a connect event befo
 The third item is the one most often missed.
 The pad is present, the buttons work, and the title still ignores input because it is waiting for a connection notification that never arrives.
 
+## The Boomerang motion controller
+
+The Boomerang controller connects through a USB HID receiver with vendor and product IDs `15a2:0003`.
+The receiver exposes one HID interface with an interrupt IN endpoint and a 7-byte output report.
+Its report descriptor declares X, Y and Z axes, a hat switch and twelve buttons.
+Before activation, bytes 0 to 6 of its 10-byte input report remain `7f 7f 7f 7f 0b 7f 7f`, and the kernel input layer exposes only the hat and buttons.
+The controller starts streaming acceleration after the host sends the 7-byte output report `00 78 00 03 00 00 00`, corresponding to `Rumble(0x300, 0x7800)`.
+A single write latches the activation.
+The output report is unnumbered and the receiver has no OUT endpoint.
+A Linux hidraw write takes its first byte as a report number, so writing the seven bytes directly emits `SET_REPORT` with report number `0x78` and times out.
+An 8-byte write with a leading report number `0x00`, `00 00 78 00 03 00 00 00`, delivers the same report and enables streaming.
+After activation, bytes 0 to 2 carry X, Y and Z acceleration centered at `0x80`, at about 60 counts per g.
+Byte 3 reports buttons active low, byte 4 carries a cycling player or type value, bytes 5 and 6 depend on that type, and byte 7 is an 8-bit counter.
+Byte 8 holds the hat in the low nibble and buttons 1 to 4 in the high nibble, while byte 9 holds buttons 5 to 12 and reports button 10 as HOME.
+X runs along the length of the Boomerang, and Z points out of the button face.
+
+| Orientation | X | Y | Z |
+|---|---|---|---|
+| Resting face up | 127 | 131 | 174 |
+| Steering-wheel neutral | 114 | 169 | 136 |
+| Rolled left | 166 | 145 | 137 |
+| Rolled right | 81 | 115 | 141 |
+| Pitched forward | 128 | 121 | 173 |
+| Pitched back | 126 | 124 | 88 |
+
+Rolling left raises X and rolling right lowers it.
+Pitching forward raises Z and pitching back lowers it.
+Pitch mixes Y and Z while X stays nearly constant, and roll mixes X and Y while Z stays nearly constant.
+The retail console drives the same controller in titles that use motion, so a silent report on a Linux host reflects the missing activation report rather than a dead sensor.
+Evidence: the HID report descriptor and USB control transfer captured on a Linux host, the activated 10-byte reports from the receiver, and motion tests on a retail console.
+
 ## Testing approach
 
 The SDK ships interface definition files for the HID interfaces.

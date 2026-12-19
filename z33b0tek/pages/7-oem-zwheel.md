@@ -64,7 +64,8 @@ Column meanings that matter for behaviour:
 | lang_id | selects a row of TITLETEXT for the current locale |
 
 Language identifiers are lowercase ASCII four-character codes (two letters and two spaces) stored in 32 bits, first letter in the low byte.
-The decimal column is what `TITLETEXT.lang_id` holds in the shipped `tt_game_info` (verified; the catalogue has only these three languages).
+The decimal column is what `TITLETEXT.lang_id` holds in the shipped `tt_game_info` (verified).
+The catalogue has only these three languages.
 Titles in `TITLETEXT.titletext` are UTF-8, so convert with `UTF8TOWSTR`, not byte by byte:
 
 | Language | Decimal | Hex | ASCII |
