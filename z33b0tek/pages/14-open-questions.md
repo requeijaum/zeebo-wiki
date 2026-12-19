@@ -106,6 +106,41 @@ These entries come from the three exploitation pages, with the artefact that wou
 
 The pair check is the cheapest of these to settle, because the mask is read at a single site and its failure path is a documented assertion rather than a silent return.
 
+## Project openings
+
+The pages above describe what is known, and each of them also leaves a door that a project can push instead of a question.
+The entries below are openings, not findings: each names the evidence it grows from and the first step that would show whether the door moves.
+None of them should be read as a claim that the hardware supports the result.
+
+| Opening | Grounding | First step |
+|---|---|---|
+| Host-side data over USB: expose `USB MDM` (4) or `USB NET WWAN` (12) in a composition and let a host act as the network peer | device ids in the port map, composition strings, the `QCDM` gateway string | enumerate the composition ids in NV and capture descriptors |
+| Bluetooth front end: launch the Bluetooth modules the image names | `/mod/btfe/btfe.mod`, `btilmain.mif`, `btilsec.mif`, `btapp.mif` strings, and `BT Params` and `BT_RM_DEV_DB` in the filesystem | locate the module files and launch them |
+| Bluetooth audio and input: A2DP speaker and HID pad host | A2DP and audio gateway strings, radio power messages | reach the pairing screen, then try a headset |
+| Z-Net reborn: serve the online endpoints locally | endpoints listed in the online page and the SMD bridge in the emulator | mock one title and compare the exchange |
+| QCDM toolbox: read and write modem NV, band, RAT, APN and network list | the diagnosis path and the `QCDMG: fail to open DS port` string | send a QCDM request and parse the reply |
+| Card reader: expose the card as USB mass storage | `USB MMC` device id 5 in the port map | build a composition and check the descriptors |
+| Boot dash: replace the boot applet with a homebrew launcher | boot applet field in the factory text configuration and the copy tool for modules | flip the boot value, record the result and restore it |
+| Debug applets already shipped: `aeedebugapp.mif`, `aeedebugset.mif`, `isql.mif`, `glesunittest.mif` | module name lists in the applications image | find the files and launch them |
+| Retro console: an emulator as a module using the 3D and audio interfaces | the graphics and audio pages | one GLES triangle with measured frame time and input latency |
+| Jukebox: play MP3 and AAC from the card | decoder name counts in the applications image | list the media classes the shell accepts, then play a file |
+| Filesystem archaeology: recover deleted files and look for an older firmware | the filesystem dump and its duplicated records | walk the free clusters and carve directory entries |
+| GPS: a standalone position fix | `GPS` entry in the capability table, `CGPS` strings in both images and the `GPSNMEA` channel | reach the location interface from an applet and read a fix |
+| GPS time: restore the clock from a fix instead of the network | the same channels and the clock registers on the hardware page | compare the clock before and after a fix |
+| MIDI sequencer: play or synthesise MIDI on the wheel interface | `MIDI` strings in the applications image | identify the MIDI class and whether a bank ships |
+| Camera audit: find what backs the camera classes | camera and camcorder strings in the applications image, none in the modem image | follow the strings to the class and check for a backend |
+| Class crawler: enumerate every class the shell accepts | the extension class id range in the SDK | a loop over class ids with the instance outcome recorded |
+| Container fuzzer: fuzz the module parser | the container layout and the copy tool path | run malformed records under the emulator with crash triage |
+| Board probes: locate UART and JTAG pads | the diagnosis port discussion on the security page | find the pads and capture the boot log |
+| Static recompilation: translate the applications image to host code | the calling convention and syscall pages, and the emulator | translate one small module and compare behaviour |
+| Linux port: boot a kernel on the same baseband family | the platform identity on the hardware page | read whether the boot chain verifies the image |
+| Tile injection: add a homebrew tile to the stock carousel | the carousel page and the factory boot configuration | reuse a stock tile record with a new target |
+| Graphics benchmark: a published GLES 1.1 measurement suite | the graphics pages and the shipped GLES test module | record frame and fill numbers per scenario |
+| Input expansion: accept other HID pads | the HID host test application in the applications image | attach a generic pad and read the descriptor |
+
+A reader who wants the cheapest useful result should start with the class crawler, which needs no new firmware and answers several of the rows above at once.
+The rows that need a soldering iron are the board probes, and the rows that need a licence are the radio cells described on the cellular page.
+
 ## Method
 
 Two habits keep this list useful rather than decorative:
