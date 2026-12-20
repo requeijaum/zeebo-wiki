@@ -77,7 +77,7 @@ Returning the smallest plausible value, such as a single ready bit, is the safer
 | UART3 | 0xa9e00000 | TX, IMR, RX |
 | GPT/DGT | VA 0xe0001000, PA 0xc0100000 | clock event source, tick rate 100 Hz |
 | MDP | 0xaa200000 | interrupt enable, status and clear; DMA completes immediately; interrupt 19 |
-| TVENC | 0xaa400000 | composite video encoder |
+| TVENC | 0xaa400000 | composite video encoder, see the TV output page |
 | USB HS EHCI | 0xa0800000 | capability registers at 0x000 and 0x100, CAPLENGTH 0x40 |
 
 Two details that cost time if missed:

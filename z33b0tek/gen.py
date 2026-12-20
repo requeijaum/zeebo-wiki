@@ -199,7 +199,7 @@ GROUPS = [("Start",["1-overview.md","2-loader.md"]),
  ("OEM and media",["7-oem-zwheel.md","8-video.md","9-audio.md","10-storage-vfs.md"]),
  ("Hardware",["11-hw-registers.md","12-hw-syscalls.md"]),
  ("Security",["16-exploits.md","17-usb-host.md","18-sim-toolkit.md"]),
- ("Surfaces",["19-bluetooth.md","20-usb-device.md","21-cellular-data.md"]),
+ ("Surfaces",["19-bluetooth.md","20-usb-device.md","21-cellular-data.md","22-tv-out.md"]),
  ("Reference",["13-abi.md","14-open-questions.md","15-online.md"])]
 def _link(p): return f'<a href="{p.replace("/","_").replace(".md",".html")}">{TITLES.get(p,p)}</a>'
 def title_of(path):

@@ -106,6 +106,21 @@ These entries come from the three exploitation pages, with the artefact that wou
 
 The pair check is the cheapest of these to settle, because the mask is read at a single site and its failure path is a documented assertion rather than a silent return.
 
+## TV output
+
+The standard and the frame size are chosen at boot by a one-digit file, and the TV output page records the value table and the code that reads it.
+The entries here are the points that the static reading cannot settle.
+
+| Question | Evidence that would close it |
+|---|---|
+| Does a console booted with digit 2 or 4 produce a 50 Hz raster on composite | a unit booted with each value, with the frame period measured on the output |
+| What the four four-byte values after the digit hold | a recorded file plus the code that consumes the stack buffer |
+| Does anything besides the utility write the file | a write trace across a boot with and without the utility |
+| Is the S-video output routed on the board | a pin measurement on a unit, or a board photograph |
+| Could a hand-written timing table give a 240-line progressive raster | an attempt on hardware, since the control word has no flag for it |
+
+The digit is the cheapest of these to test, because the file is small and the console reads it before the splash is drawn.
+
 ## Project openings
 
 The pages above describe what is known, and each of them also leaves a door that a project can push instead of a question.
@@ -137,6 +152,7 @@ None of them should be read as a claim that the hardware supports the result.
 | Tile injection: add a homebrew tile to the stock carousel | the carousel page and the factory boot configuration | reuse a stock tile record with a new target |
 | Graphics benchmark: a published GLES 1.1 measurement suite | the graphics pages and the shipped GLES test module | record frame and fill numbers per scenario |
 | Input expansion: accept other HID pads | the HID host test application in the applications image | attach a generic pad and read the descriptor |
+| TV standard switch: write `tvenc_status.dat` with values 1, 2 or 4 | the mode table and the size rule on the TV output page | record the composite output with each digit |
 
 A reader who wants the cheapest useful result should start with the class crawler, which needs no new firmware and answers several of the rows above at once.
 The rows that need a soldering iron are the board probes, and the rows that need a licence are the radio cells described on the cellular page.

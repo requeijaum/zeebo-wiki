@@ -1,0 +1,64 @@
+# The TV Output Path
+
+The console has no panel connector: its picture leaves the SoC through the TV encoder block and goes out as composite video.
+This page records the block, the five standards its control field selects, and the file that chooses between them at boot.
+
+## The block and its address
+
+The television encoder sits at physical `0xaa400000`, and both images map it to virtual `0xc1f00000` in their device tables.
+The table entry is the triple `0`, `0xc1f00000`, `0xaa400000` at APPS file offset `0x135C59C` and at AMSS file offset `0x11B6774`.
+The register set matches the Qualcomm television encoder of the MSM7xxx family.
+Control sits at `0x00`, level and gain at `0x04` and `0x08`, offset at `0x0C`, and copy protection at `0x10`.
+Seven sync words run from `0x14` to `0x2C`, burst words from `0x30` to `0x40`, and line requests sit at `0x44` and `0x48`.
+Converter control sits at `0x4C` and the test registers run from `0x50` to `0x64`.
+Public Qualcomm driver sources for the same block name these registers and carry the same timing constants that appear in the firmware.
+Evidence: the device tables in both images, the public register layout, and the timing words at APPS file offset `0xA34C10`.
+
+## The mode field
+
+Bits 0 and 1 of the control word select the standard: zero is NTSC-M, one is NTSC-J, two is PAL-BDGHIN, three is PAL-M and four is PAL-N.
+Bit 13 adds PAL-60, bit 14 marks the NTSC-J colour, bit 2 enables the encoder, bit 11 enables the pattern generator and bit 19 enables S-video output.
+The firmware keeps one timing table per standard and switches on a panel id before it writes the control word.
+The switch sits at `0x10AF8B9E` and maps id 2 to the PAL-BDGHIN bits, id 3 to PAL-M, id 4 to PAL-N, and every other value to NTSC-M, with id 1 also setting the NTSC-J bit.
+Evidence: the control bits of the public driver header and the switch instruction stream at APPS file offset `0xA34B9E`.
+
+## The file that chooses the standard
+
+A module in the applications image opens `fs:/mcp/tvenc_status.dat` while it prepares the boot splash.
+The open is at `0x11063C80` and the one-byte read at `0x11063C90`, and the byte is accepted only when it lies between zero and four after the ASCII zero is subtracted.
+When the file is missing or unreadable the value three is kept, which is PAL-M, and an out-of-range digit becomes zero, which is NTSC-M.
+The digit is then handed to the routine at `0x10AF89AC`, which stores it at `0x11428700`.
+The same routine sets the two sizes beside it: 720 by 480 for values 0, 1 and 3, and 720 by 576 for values 2 and 4.
+Four further four-byte reads follow the digit read in the same function and land in a stack buffer that this function does not read again.
+Evidence: the read sequence at APPS file offset `0xF9FC80` and the store sequence at APPS file offset `0xA349AC`.
+
+## The five standards firmware knows
+
+| Value | Standard | Frame | Notes |
+|---|---|---|---|
+| 0 | NTSC-M | 720x480 | result for an invalid digit |
+| 1 | NTSC-J | 720x480 | sets the NTSC-J bit |
+| 2 | PAL-BDGHIN | 720x576 | 50 Hz raster |
+| 3 | PAL-M | 720x480 | result when the file is absent |
+| 4 | PAL-N | 720x576 | 50 Hz raster |
+
+A shipped utility switches between value 3 and value 0 by writing the file, and its strings name the two standards.
+Values 1, 2 and 4 have full timing tables and a size rule in firmware, yet no shipped control exposes them.
+Evidence: the five timing tables at `0xA34C10`, the size rule at `0xA349BA` and the utility's own file privileges.
+
+## Patterns and the remaining bits
+
+The control word carries a pattern generator: colour bars, a red frame and a modulated ramp, chosen by bits 15 and 16 while bit 11 enables the generator.
+The firmware contains the same three-step loop as the public driver, which writes the generator, waits and clears it.
+The other bits cover a filter trim from bit 6 to bit 10, output inversion at bit 12, closed captioning and copy protection from bit 3 to bit 5, and the S-video output at bit 19.
+No progressive or field-order bit exists in the control word, and the sync words name odd and even fields, so the block is an interlaced encoder.
+Evidence: the control bit list and the three-step loop in the firmware at APPS file offset `0xA34BE8`.
+
+## What is not established
+
+Whether a console booted with the digit 2 or 4 actually produces a 50 Hz raster on the composite output, since no unit has been recorded with either value.
+What the four four-byte values that follow the digit hold, and whether anything besides the utility writes the file.
+Whether the board routes S-video, since the encoder can enable it while the housing carries one composite socket.
+Whether a hand-written timing table could give a 240-line progressive raster;
+the control word has no flag for it and the reference driver never attempts it.
+Evidence: the absences above, recorded as absences rather than filled with inference.
