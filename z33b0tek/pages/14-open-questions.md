@@ -117,7 +117,7 @@ The entries here are the points that the static reading cannot settle.
 | What the four four-byte values after the digit hold | a recorded file plus the code that consumes the stack buffer |
 | Does anything besides the utility write the file | a write trace across a boot with and without the utility |
 | Is the S-video output routed on the board | a pin measurement on a unit, or a board photograph |
-| Could a hand-written timing table give a 240-line progressive raster | an attempt on hardware, since the control word has no flag for it |
+| Whether a hand-built 262-line table locks the sync generator and the MDP | the timing registers and the two unknowns on the TV output page | write the table into the encoder after boot and measure the frame on a capture device |
 
 The digit is the cheapest of these to test, because the file is small and the console reads it before the splash is drawn.
 
@@ -153,6 +153,7 @@ None of them should be read as a claim that the hardware supports the result.
 | Graphics benchmark: a published GLES 1.1 measurement suite | the graphics pages and the shipped GLES test module | record frame and fill numbers per scenario |
 | Input expansion: accept other HID pads | the HID host test application in the applications image | attach a generic pad and read the descriptor |
 | TV standard switch: write `tvenc_status.dat` with values 1, 2 or 4 | the mode table and the size rule on the TV output page | record the composite output with each digit |
+| 240-line experiment: write a 262-line timing table into the TV encoder | the programmable counters on the TV output page | write the table after boot and measure with a capture device |
 
 A reader who wants the cheapest useful result should start with the class crawler, which needs no new firmware and answers several of the rows above at once.
 The rows that need a soldering iron are the board probes, and the rows that need a licence are the radio cells described on the cellular page.

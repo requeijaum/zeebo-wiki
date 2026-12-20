@@ -55,11 +55,25 @@ The other bits cover a filter trim from bit 6 to bit 10, output inversion at bit
 No progressive or field-order bit exists in the control word, and the line-request registers are split into odd and even fields, so the block is an interlaced encoder.
 Evidence: the control bit list and the three-step loop in the firmware at APPS file offset `0xA34BB8`.
 
+## The 240-line question
+
+No control bit in the encoder selects a progressive raster, and every shipped table describes a 525 or 625 line interlaced frame.
+The timers are nevertheless programmable counters rather than a fixed state machine, which keeps a hand-built table a real experiment instead of a closed question.
+The total line count appears in the low half of `TV_SYNC_4`: `0x020D` (525) in NTSC-M and PAL-M, `0x0271` (625) in PAL-BDGHIN and PAL-N.
+The line-request registers are split by field parity: `SOL_REQ_ODD` holds `40` and `520`, and `SOL_REQ_EVEN` holds `41` and `521`, which is 240 requests per field.
+Other halves read as counts of lines or pixel clocks, such as `0x06B4` (1716, twice the 858 clocks of a line) in `TV_SYNC_2`.
+None of these readings is confirmed by a vendor document.
+They are inferred from the numbers the four tables share.
+A 240-line experiment would write a 262-line table straight into `0xC1F00000` after boot and measure whether the sync generator locks to it.
+Two unknowns decide the outcome: whether the field alternation derives only from these registers, and whether the MDP television DMA follows a half-height frame unaided.
+A fallback costs nothing: give both field parities the same 240 lines.
+The picture is then stable and free of combing, yet the output is still 480 interlaced lines.
+Evidence: the register table at APPS file offset `0xA34C20`, the driver header `tvenc.h`, and the absence of any progressive bit in the control word.
+
 ## What is not established
 
 Whether a console booted with the digit 2 or 4 actually produces a 50 Hz raster on the composite output, since no unit has been recorded with either value.
 What the four four-byte values that follow the digit hold, and whether anything besides the utility writes the file.
 Whether the board routes S-video, since the encoder can enable it while the housing carries one composite socket.
-Whether a hand-written timing table could give a 240-line progressive raster;
-the control word has no flag for it and the reference driver never attempts it.
+Whether the sync generator can be bent into a 262-line frame, which the 240-line section above treats.
 Evidence: the absences above, recorded as absences rather than filled with inference.
