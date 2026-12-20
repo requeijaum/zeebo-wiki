@@ -18,7 +18,7 @@ That single fact drives every decision in this reference: emulating the console 
 | RAM | 160 MB | shared with the modem side |
 | Storage | 1 GB NAND | firmware plus installed titles |
 | Network | 3G modem | digital distribution only, servers shut down in 2011 |
-| Display output | composite video | 320x240 panel-class resolution |
+| Display output | composite video | 720x480 interlaced raster, 720x576 on PAL-BDGHIN and PAL-N |
 | Input | two USB gamepads | digital directions and buttons, two analog axes |
 
 ## Software stack
